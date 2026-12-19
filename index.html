@@ -310,7 +310,7 @@
               <div class="analysis-toolbar">
                 <div class="analysis-context">
                   <span id="analysis-move-label" class="analysis-move-label mono">Position analysis</span>
-                  <span id="analysis-provider-meta" class="muted-meta">Gemini · Built-in</span>
+                  <span id="analysis-provider-meta" class="muted-meta">Gemini · Key not set</span>
                 </div>
                 <button type="button" id="btn-explain" class="btn btn-accent">
                   Explain Move
@@ -404,9 +404,27 @@
                 </div>
 
                 <div class="field-group" id="gemini-fields">
-                  <div class="builtin-note">
-                    Using built-in server Gemini AI — no API key required.
+                  <label class="field-label" for="gemini-key-input">Gemini API Key</label>
+                  <div class="input-row">
+                    <input
+                      type="password"
+                      id="gemini-key-input"
+                      class="input mono"
+                      placeholder="AIza..."
+                      autocomplete="off"
+                    />
+                    <button type="button" id="btn-toggle-gemini-key" class="btn btn-sm btn-ghost">
+                      Show
+                    </button>
                   </div>
+                  <label class="field-label field-label-sub" for="gemini-model-input">Gemini Model</label>
+                  <input
+                    type="text"
+                    id="gemini-model-input"
+                    class="input mono"
+                    value="gemini-2.5-flash"
+                    autocomplete="off"
+                  />
                 </div>
 
                 <div class="field-group" id="groq-fields" hidden>

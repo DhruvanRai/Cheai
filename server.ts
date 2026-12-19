@@ -3,7 +3,6 @@ import { createServer as createHttpServer } from 'http';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === 'production';
@@ -204,42 +203,6 @@ async function startServer() {
     } catch (err: any) {
       console.error('Engine proxy error:', err);
       return res.json({ source: 'Local', lines: [] });
-    }
-  });
-
-  // Server-side Gemini API route for AI coach explanations
-  app.post('/api/ai/explain', async (req, res) => {
-    try {
-      const { userPayload, systemPrompt } = req.body || {};
-      if (!userPayload) {
-        return res.status(400).json({ error: 'Missing userPayload' });
-      }
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({
-          error: 'Built-in Gemini API key is not configured in Settings > Secrets.',
-        });
-      }
-
-      const ai = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
-
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: userPayload,
-        system_instruction: systemPrompt || 'You are a concise, blunt chess coach.',
-        store: false,
-      });
-
-      const text = interaction.output_text?.trim() || '';
-      if (!text) {
-        return res.status(502).json({ error: 'Gemini returned an empty response. Try again.' });
-      }
-      return res.json({ text });
-    } catch (err: any) {
-      console.error('AI coach server error:', err);
-      return res.status(500).json({ error: err?.message || 'AI generation failed' });
     }
   });
 

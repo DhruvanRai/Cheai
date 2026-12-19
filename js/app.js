@@ -175,6 +175,9 @@ const el = {
   providerGroq: document.getElementById('provider-groq'),
   geminiFields: document.getElementById('gemini-fields'),
   groqFields: document.getElementById('groq-fields'),
+  geminiKeyInput: document.getElementById('gemini-key-input'),
+  geminiModelInput: document.getElementById('gemini-model-input'),
+  btnToggleGeminiKey: document.getElementById('btn-toggle-gemini-key'),
   groqKeyInput: document.getElementById('groq-key-input'),
   groqModelInput: document.getElementById('groq-model-input'),
   btnToggleGroqKey: document.getElementById('btn-toggle-groq-key'),
@@ -377,8 +380,12 @@ function goToPly(targetPly, opts = {}) {
   savePly(clamped);
   boardView.clearSelection();
   boardView.hidePromotionPicker();
-  if (!opts.silent && clamped === prevPly + 1 && state.moves[clamped - 1]) {
-    triggerSoundForMove(state.moves[clamped - 1]);
+  if (!opts.silent && clamped !== prevPly) {
+    if (clamped > prevPly && state.moves[clamped - 1]) {
+      triggerSoundForMove(state.moves[clamped - 1]);
+    } else if (state.soundEnabled) {
+      playMoveSound({});
+    }
   }
   renderAll();
   scheduleEvaluation();
@@ -414,6 +421,9 @@ function jumpToPvLine(line, moveIndex) {
   state.scratch.active = true;
   state.scratch.basePly = basePly;
   state.scratch.moves = newScratchMoves;
+  if (newScratchMoves.length > 0) {
+    triggerSoundForMove(newScratchMoves[newScratchMoves.length - 1]);
+  }
   boardView.clearSelection();
   boardView.hidePromotionPicker();
   renderAll();
@@ -884,7 +894,8 @@ function renderTabsContent() {
     const hasKey = Boolean((state.settings.groqKey || '').trim());
     el.analysisProviderMeta.textContent = `Groq · ${hasKey ? 'Key saved' : 'Key not set'}`;
   } else {
-    el.analysisProviderMeta.textContent = 'Gemini · Built-in';
+    const hasKey = Boolean((state.settings.geminiKey || '').trim());
+    el.analysisProviderMeta.textContent = `Gemini · ${hasKey ? 'Key saved' : 'Key not set'}`;
   }
 
   const savedCoach = state.coachNotes[fenKey] || '';
@@ -911,6 +922,8 @@ function renderSettingsControls() {
   el.geminiFields.hidden = isGroq;
   el.groqFields.hidden = !isGroq;
 
+  el.geminiKeyInput.value = state.settings.geminiKey || '';
+  el.geminiModelInput.value = state.settings.geminiModel || 'gemini-2.5-flash';
   el.groqKeyInput.value = state.settings.groqKey || '';
   el.groqModelInput.value = state.settings.groqModel || 'llama-3.3-70b-versatile';
   el.engineDepthInput.value = String(state.settings.depth || 12);
@@ -1093,13 +1106,14 @@ function switchTab(tab) {
 // ---------- AI Coach Explanation ----------
 async function handleExplainMove() {
   const provider = state.settings.provider === 'groq' ? 'groq' : 'gemini';
-  if (provider === 'groq') {
-    const apiKey = (state.settings.groqKey || '').trim();
-    if (!apiKey) {
-      switchTab('keys');
-      showToast('Enter your Groq API key first.');
-      return;
-    }
+  const apiKey =
+    provider === 'groq'
+      ? (state.settings.groqKey || '').trim()
+      : (state.settings.geminiKey || '').trim();
+  if (!apiKey) {
+    switchTab('keys');
+    showToast(`Enter your ${provider === 'groq' ? 'Groq' : 'Gemini'} API key first.`);
+    return;
   }
 
   const fen = getActiveFen();
@@ -1387,6 +1401,21 @@ function bindEvents() {
   };
   el.providerGemini.addEventListener('click', () => setProvider('gemini'));
   el.providerGroq.addEventListener('click', () => setProvider('groq'));
+
+  el.geminiKeyInput.addEventListener('input', () => {
+    state.settings.geminiKey = el.geminiKeyInput.value.trim();
+    saveSettings(state.settings);
+    renderTabsContent();
+  });
+  el.geminiModelInput.addEventListener('input', () => {
+    state.settings.geminiModel = el.geminiModelInput.value.trim();
+    saveSettings(state.settings);
+  });
+  el.btnToggleGeminiKey.addEventListener('click', () => {
+    const masked = el.geminiKeyInput.type === 'password';
+    el.geminiKeyInput.type = masked ? 'text' : 'password';
+    el.btnToggleGeminiKey.textContent = masked ? 'Hide' : 'Show';
+  });
 
   el.groqKeyInput.addEventListener('input', () => {
     state.settings.groqKey = el.groqKeyInput.value.trim();

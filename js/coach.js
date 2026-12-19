@@ -80,25 +80,40 @@ export async function requestCoachExplanation({ settings, userPayload }) {
   const provider = settings.provider === 'groq' ? 'groq' : 'gemini';
 
   if (provider === 'gemini') {
-    const res = await fetch('/api/ai/explain', {
+    const apiKey = (settings.geminiKey || '').trim();
+    const model = (settings.geminiModel || 'gemini-2.5-flash').trim();
+    if (!apiKey) {
+      throw new Error('Missing Gemini API key. Add it in the API Keys tab.');
+    }
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        userPayload,
-        systemPrompt,
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPayload }] }],
+        generationConfig: {
+          temperature: 0.25,
+          maxOutputTokens: 320,
+        },
       }),
     });
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
-      const msg = errBody?.error || `Server AI error (HTTP ${res.status})`;
+      const msg = errBody?.error?.message || `Gemini API returned HTTP ${res.status}`;
       throw new Error(msg);
     }
 
     const data = await res.json();
-    const text = (data?.text || '').trim();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const text = parts.map((p) => p.text || '').join('').trim();
     if (!text) {
-      throw new Error('AI returned an empty response. Try again.');
+      throw new Error('Gemini returned an empty response. Try again.');
     }
     return text;
   }
