@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#121316" />
+    <title>Cheai — Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-color: #121316;
+        color: #e8eaed;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background-color: #1a1c21;
+        border: 1px solid #2e323b;
+        border-radius: 4px;
+        padding: 24px;
+      }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 4px;
+      }
+      .brand-name {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #a1a7b3;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 8px 14px;
+        border-radius: 2px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid #2e323b;
+        background-color: #22252c;
+        color: #e8eaed;
+      }
+      .btn-accent {
+        background-color: #d9464f;
+        border-color: #d9464f;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="brand-row">
+        <img src="/icon.svg" alt="Cheai" class="brand-icon" />
+        <span class="brand-name">Cheai</span>
+      </div>
+      <h1>You are currently offline</h1>
+      <p>
+        Cloud evaluations and AI coaching require an internet connection. Reconnect and retry, or open the cached board to play moves, review saved games, and run local tactical analysis offline.
+      </p>
+      <div class="actions">
+        <button type="button" class="btn btn-accent" onclick="window.location.reload()">
+          Retry Connection
+        </button>
+        <a href="/" class="btn">Open Cached Board</a>
+      </div>
+    </main>
+  </body>
+</html>

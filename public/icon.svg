@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#121316" />
+  <rect x="64" y="64" width="384" height="384" rx="52" fill="#1a1c21" stroke="#2e323b" stroke-width="6" />
+  <!-- Subtle 2x2 slate chessboard background inside frame -->
+  <g opacity="0.55">
+    <path d="M116 64 h140 v192 h-192 v-140 a52 52 0 0 1 52 -52 z" fill="#3b4450" />
+    <path d="M256 256 h192 v140 a52 52 0 0 1 -52 52 h-140 z" fill="#3b4450" />
+  </g>
+  <!-- Crisp geometric Chess Knight silhouette -->
+  <path
+    d="M168 380 h184 v-34 c0-10-8-18-18-18 h-14 c-6-58-16-112-54-146 l10-34 c2-8-6-14-14-10 l-26 14 c-12-4-26-4-38 0 l-54 38 c-12 8-16 24-8 36 l10 14 c8 12 24 14 36 6 l26-16 c8 22 4 46-12 68 l-20 26 c-4 6-6 12-6 20 v36 z"
+    fill="#e8eaed"
+  />
+  <!-- Subtle crimson focal accent bar / arrow tip -->
+  <rect x="168" y="392" width="184" height="16" rx="4" fill="#d9464f" />
+  <circle cx="212" cy="192" r="9" fill="#121316" />
+</svg>

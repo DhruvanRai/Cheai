@@ -1,0 +1,6 @@
+{
+  "name": "Cheai",
+  "description": "Dark-theme minimal chess analysis app powered by Lichess cloud evaluation with top-2 move arrows, variation rows, evaluation bar, personal move notes, and BYO-key AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

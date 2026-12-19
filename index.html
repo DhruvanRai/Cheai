@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#121316" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cheai" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Cheai — Minimal Chess Analysis</title>
+    <meta
+      name="description"
+      content="Dark-theme minimal chess analysis app powered by Lichess cloud evaluation with top-2 move arrows, variation rows, evaluation bar, personal move notes, and BYO-key AI coaching."
+    />
+    <meta property="og:title" content="Cheai — Minimal Chess Analysis" />
+    <meta
+      property="og:description"
+      content="Dark-theme minimal chess analysis app powered by Lichess cloud evaluation with top-2 move arrows, variation rows, evaluation bar, personal move notes, and BYO-key AI coaching."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a href="./" class="brand" aria-label="Cheai home">Cheai</a>
+        <div class="topbar-meta">
+          <span id="opening-name" class="opening-label">Starting Position</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span id="turn-indicator" class="turn-label">White to move</span>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="btn-install-app"
+            class="btn btn-sm btn-ghost"
+            title="Install Cheai as an app"
+            hidden
+          >
+            Install App
+          </button>
+          <button
+            type="button"
+            id="btn-scan-game"
+            class="btn btn-accent"
+            title="Scan all moves in the game for inaccuracies, mistakes, and blunders"
+          >
+            Scan Game
+          </button>
+        </div>
+      </header>
+
+      <div id="offline-banner" class="offline-banner" role="status" hidden>
+        <span>Offline Mode — Using cached games and local tactical search.</span>
+      </div>
+
+      <main class="workspace">
+        <!-- Left Column: Eval Bar + Board + Top-2 Variation Rows + Controls -->
+        <section class="board-column" aria-label="Chessboard and engine lines">
+          <!-- Scratch Mode Banner (shown only when exploring off main line) -->
+          <div id="scratch-banner" class="scratch-banner" hidden>
+            <span class="scratch-text">
+              Scratch Mode
+              <span id="scratch-detail" class="scratch-sub"></span>
+            </span>
+            <button type="button" id="btn-back-to-game" class="btn btn-sm btn-accent">
+              Back to Game
+            </button>
+          </div>
+
+          <!-- Top Horizontal Evaluation Bar -->
+          <div class="eval-bar-wrap" aria-label="Position evaluation">
+            <div class="eval-meta-row">
+              <div class="eval-score-group">
+                <span id="eval-score-single" class="eval-score-main mono tabular">+0.00</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span id="eval-depth" class="eval-sub mono tabular">Depth —</span>
+              </div>
+              <span id="eval-status" class="eval-status">Ready</span>
+            </div>
+            <div
+              class="eval-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="50"
+              aria-label="Evaluation balance"
+              id="eval-track"
+            >
+              <div id="eval-fill-white" class="eval-fill eval-fill-white"></div>
+              <div class="eval-center-tick" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Top Player & Captured Material Strip -->
+          <div class="player-strip" id="board-player-top" aria-label="Top player material">
+            <span class="player-name" id="player-top-name">Black</span>
+            <div class="player-material">
+              <span class="captured-pieces" id="player-top-captured"></span>
+              <span class="material-lead mono tabular" id="player-top-lead"></span>
+            </div>
+          </div>
+
+          <!-- Chessboard Stage -->
+          <div class="board-stage" id="board-stage">
+            <div
+              id="chessboard"
+              class="chessboard"
+              role="grid"
+              aria-label="Chessboard"
+            ></div>
+            <svg
+              id="arrow-layer"
+              class="arrow-layer"
+              viewBox="0 0 800 800"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker
+                  id="arrowhead-best"
+                  markerWidth="4.2"
+                  markerHeight="4.2"
+                  refX="2.8"
+                  refY="2.1"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <path d="M 0 0 L 4.2 2.1 L 0 4.2 Z" fill="#e04848" />
+                </marker>
+                <marker
+                  id="arrowhead-second"
+                  markerWidth="4.2"
+                  markerHeight="4.2"
+                  refX="2.8"
+                  refY="2.1"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <path d="M 0 0 L 4.2 2.1 L 0 4.2 Z" fill="#9ca3af" />
+                </marker>
+              </defs>
+              <g id="arrow-group"></g>
+            </svg>
+            <!-- Promotion Modal Overlay (anchored over board when needed) -->
+            <div id="promotion-overlay" class="promotion-overlay" hidden>
+              <div class="promotion-dialog" role="dialog" aria-label="Choose promotion piece">
+                <span class="promotion-title">Promote to</span>
+                <div id="promotion-choices" class="promotion-choices"></div>
+                <button type="button" id="btn-cancel-promotion" class="btn btn-sm btn-ghost">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Player & Captured Material Strip -->
+          <div class="player-strip" id="board-player-bottom" aria-label="Bottom player material">
+            <span class="player-name" id="player-bottom-name">White</span>
+            <div class="player-material">
+              <span class="captured-pieces" id="player-bottom-captured"></span>
+              <span class="material-lead mono tabular" id="player-bottom-lead"></span>
+            </div>
+          </div>
+
+          <!-- Two Variation Layers Below the Board -->
+          <div class="pv-layers" aria-label="Top two engine variations">
+            <div class="pv-row pv-row-best" id="pv-row-1">
+              <div class="pv-rank">
+                <span class="pv-swatch pv-swatch-best" aria-hidden="true"></span>
+                <span class="mono tabular">#1</span>
+              </div>
+              <span class="pv-eval mono tabular" id="pv-eval-1">—</span>
+              <div class="pv-moves mono" id="pv-moves-1">
+                <span class="pv-placeholder">Waiting for engine analysis…</span>
+              </div>
+            </div>
+            <div class="pv-row pv-row-second" id="pv-row-2">
+              <div class="pv-rank">
+                <span class="pv-swatch pv-swatch-second" aria-hidden="true"></span>
+                <span class="mono tabular">#2</span>
+              </div>
+              <span class="pv-eval mono tabular" id="pv-eval-2">—</span>
+              <div class="pv-moves mono" id="pv-moves-2">
+                <span class="pv-placeholder">Alternative line pending…</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Board Navigation & Action Toolbar -->
+          <div class="nav-toolbar" role="toolbar" aria-label="Game navigation">
+            <div class="nav-group">
+              <button type="button" id="btn-first" class="btn btn-nav" title="Start (Up Arrow)" aria-label="Go to start">
+                |&lt;
+              </button>
+              <button type="button" id="btn-prev" class="btn btn-nav" title="Previous move (Left Arrow)" aria-label="Previous move">
+                &lt;
+              </button>
+              <button type="button" id="btn-next" class="btn btn-nav" title="Next move (Right Arrow)" aria-label="Next move">
+                &gt;
+              </button>
+              <button type="button" id="btn-last" class="btn btn-nav" title="End (Down Arrow)" aria-label="Go to end">
+                &gt;|
+              </button>
+            </div>
+            <div class="nav-group">
+              <button type="button" id="btn-flip" class="btn btn-nav-wide" title="Flip board (F)">
+                Flip
+              </button>
+              <button type="button" id="btn-toggle-arrows" class="btn btn-nav-wide btn-active" aria-pressed="true" title="Toggle top-2 move arrows">
+                Arrows
+              </button>
+              <button type="button" id="btn-reeval" class="btn btn-nav-wide" title="Re-evaluate current position">
+                Re-eval
+              </button>
+              <button type="button" id="btn-toggle-sound" class="btn btn-nav-wide btn-active" aria-pressed="true" title="Toggle move sound">
+                Sound
+              </button>
+            </div>
+          </div>
+
+          <!-- Scan Progress Strip (visible while scanning or after scan error) -->
+          <div id="scan-bar" class="scan-bar" hidden>
+            <span id="scan-status" class="mono tabular">Scanning 0 / 0…</span>
+            <button type="button" id="btn-stop-scan" class="btn btn-sm btn-ghost">Stop</button>
+          </div>
+        </section>
+
+        <!-- Right Column: Move List + Tabbed Analysis / Notes / API Keys + PGN -->
+        <section class="study-column" aria-label="Move list, analysis, notes, and PGN">
+          <!-- Move List Panel -->
+          <div class="panel moves-panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Moves</h2>
+              <div class="panel-header-meta">
+                <span id="game-players" class="muted-meta truncate">No PGN loaded</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span id="ply-counter" class="muted-meta mono tabular">0 / 0</span>
+              </div>
+            </div>
+            <div id="move-list" class="move-list mono tabular" role="list" aria-label="Game moves">
+              <div class="empty-inline">Load a PGN below or play moves directly on the board.</div>
+            </div>
+            <div id="eval-graph-wrap" class="eval-graph-wrap" hidden>
+              <svg
+                id="eval-graph"
+                class="eval-graph"
+                viewBox="0 0 300 44"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Evaluation chart across game moves"
+              ></svg>
+            </div>
+            <div id="move-summary-bar" class="move-summary-bar" hidden>
+              <span id="move-class-summary" class="muted-meta mono tabular"></span>
+            </div>
+          </div>
+
+          <!-- Dedicated Tabbed Panel: Analysis | Notes | API Keys -->
+          <div class="panel tabs-panel">
+            <div class="tablist" role="tablist" aria-label="Study tools">
+              <button
+                type="button"
+                role="tab"
+                id="tab-btn-analysis"
+                aria-selected="true"
+                aria-controls="tab-panel-analysis"
+                class="tab-btn is-active"
+              >
+                Analysis
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-btn-notes"
+                aria-selected="false"
+                aria-controls="tab-panel-notes"
+                class="tab-btn"
+              >
+                Notes
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-btn-keys"
+                aria-selected="false"
+                aria-controls="tab-panel-keys"
+                class="tab-btn"
+              >
+                API Keys
+              </button>
+            </div>
+
+            <!-- Tab 1: AI Move Analysis -->
+            <div
+              role="tabpanel"
+              id="tab-panel-analysis"
+              aria-labelledby="tab-btn-analysis"
+              class="tab-panel"
+            >
+              <div class="analysis-toolbar">
+                <div class="analysis-context">
+                  <span id="analysis-move-label" class="analysis-move-label mono">Position analysis</span>
+                  <span id="analysis-provider-meta" class="muted-meta">Gemini · Built-in</span>
+                </div>
+                <button type="button" id="btn-explain" class="btn btn-accent">
+                  Explain Move
+                </button>
+              </div>
+
+              <div id="coach-output" class="coach-output">
+                <p class="empty-copy">
+                  Step to any move and tap Explain Move for a 3-part breakdown grounded strictly in Stockfish data.
+                </p>
+              </div>
+
+              <details class="prompt-drawer">
+                <summary class="prompt-summary">View / Edit System Prompt</summary>
+                <div class="prompt-body">
+                  <textarea
+                    id="system-prompt-input"
+                    class="textarea mono"
+                    rows="7"
+                    spellcheck="false"
+                    aria-label="Editable AI coach system prompt"
+                  ></textarea>
+                  <div class="prompt-actions">
+                    <button type="button" id="btn-reset-prompt" class="btn btn-sm btn-ghost">
+                      Reset Default
+                    </button>
+                    <span id="prompt-save-status" class="muted-meta">Auto-saved</span>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Tab 2: Personal Notes -->
+            <div
+              role="tabpanel"
+              id="tab-panel-notes"
+              aria-labelledby="tab-btn-notes"
+              class="tab-panel"
+              hidden
+            >
+              <div class="notes-header">
+                <span id="notes-target-label" class="analysis-move-label mono">Starting Position</span>
+                <span id="notes-save-status" class="muted-meta">Saved locally</span>
+              </div>
+              <textarea
+                id="move-note-input"
+                class="textarea notes-textarea"
+                rows="6"
+                placeholder="Write observations, candidate ideas, or reminders for this position. Saved automatically and included when you export PGN."
+                aria-label="Notes for the current move or position"
+              ></textarea>
+              <div class="notes-footer">
+                <span id="notes-count-meta" class="muted-meta mono tabular">0 annotated positions</span>
+                <button type="button" id="btn-clear-note" class="btn btn-sm btn-ghost">
+                  Clear Note
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab 3: BYO API Keys & Engine Settings -->
+            <div
+              role="tabpanel"
+              id="tab-panel-keys"
+              aria-labelledby="tab-btn-keys"
+              class="tab-panel"
+              hidden
+            >
+              <div class="settings-grid">
+                <div class="field-group">
+                  <span class="field-label">AI Provider</span>
+                  <div class="segmented" role="radiogroup" aria-label="AI provider">
+                    <button
+                      type="button"
+                      id="provider-gemini"
+                      class="seg-btn is-active"
+                      role="radio"
+                      aria-checked="true"
+                    >
+                      Gemini
+                    </button>
+                    <button
+                      type="button"
+                      id="provider-groq"
+                      class="seg-btn"
+                      role="radio"
+                      aria-checked="false"
+                    >
+                      Groq
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field-group" id="gemini-fields">
+                  <div class="builtin-note">
+                    Using built-in server Gemini AI — no API key required.
+                  </div>
+                </div>
+
+                <div class="field-group" id="groq-fields" hidden>
+                  <label class="field-label" for="groq-key-input">Groq API Key</label>
+                  <div class="input-row">
+                    <input
+                      type="password"
+                      id="groq-key-input"
+                      class="input mono"
+                      placeholder="gsk_..."
+                      autocomplete="off"
+                    />
+                    <button type="button" id="btn-toggle-groq-key" class="btn btn-sm btn-ghost">
+                      Show
+                    </button>
+                  </div>
+                  <label class="field-label field-label-sub" for="groq-model-input">Groq Model</label>
+                  <input
+                    type="text"
+                    id="groq-model-input"
+                    class="input mono"
+                    value="llama-3.3-70b-versatile"
+                    autocomplete="off"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="engine-depth-input">
+                    Engine Depth
+                    <span id="engine-depth-value" class="mono tabular">12</span>
+                  </label>
+                  <input
+                    type="range"
+                    id="engine-depth-input"
+                    class="range-input"
+                    min="8"
+                    max="18"
+                    step="1"
+                    value="12"
+                  />
+                  <span class="field-hint">
+                    Depth 12 is fast for stepping and scanning; 15–18 runs deeper checks.
+                  </span>
+                </div>
+
+                <div class="settings-actions">
+                  <button type="button" id="btn-clear-keys" class="btn btn-sm btn-ghost">
+                    Clear Saved Keys
+                  </button>
+                  <span id="settings-save-status" class="muted-meta">Stored locally in browser</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PGN Input & Export Panel -->
+          <div class="panel pgn-panel">
+            <details id="pgn-drawer" open>
+              <summary class="panel-header panel-summary">
+                <span class="panel-title">PGN Input &amp; Export</span>
+                <span class="muted-meta">Paste · Load · Export</span>
+              </summary>
+              <div class="pgn-body">
+                <textarea
+                  id="pgn-input"
+                  class="textarea mono"
+                  rows="4"
+                  placeholder="Paste PGN or FEN here (e.g., 1. e4 e5 2. Nf3 Nc6 ...)"
+                  spellcheck="false"
+                  aria-label="PGN or FEN text input"
+                ></textarea>
+                <div id="pgn-error" class="inline-error" hidden></div>
+                <input type="file" id="pgn-file-input" accept=".pgn,.txt" hidden />
+                <div class="pgn-actions">
+                  <button type="button" id="btn-load-pgn" class="btn btn-accent">
+                    Load PGN / FEN
+                  </button>
+                  <button type="button" id="btn-open-pgn" class="btn btn-ghost">
+                    Open .pgn
+                  </button>
+                  <button type="button" id="btn-sample-pgn" class="btn btn-ghost">
+                    Sample Game
+                  </button>
+                  <button type="button" id="btn-new-game" class="btn btn-ghost">
+                    Reset Board
+                  </button>
+                  <button type="button" id="btn-copy-pgn" class="btn btn-ghost">
+                    Copy Annotated
+                  </button>
+                  <button type="button" id="btn-copy-fen" class="btn btn-ghost">
+                    Copy FEN
+                  </button>
+                  <button type="button" id="btn-download-pgn" class="btn btn-ghost">
+                    Download .pgn
+                  </button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+      </main>
+
+      <div id="ios-install-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+          <h3 id="ios-install-title" class="modal-title">Install Cheai on iPhone / iPad</h3>
+          <p class="modal-copy">
+            1. Tap the <strong>Share</strong> icon in Safari's toolbar.<br />
+            2. Scroll down and tap <strong>Add to Home Screen</strong>.
+          </p>
+          <button type="button" id="btn-close-ios-modal" class="btn btn-accent modal-close-btn">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
